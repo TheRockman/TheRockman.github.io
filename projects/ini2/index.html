@@ -96,9 +96,23 @@
                 </div>
               </div>
 
-              <span>
+              <div style="display: flex; align-items: center; gap: 4rem;">
+                <span>
+                <p>Global Modifier</p>
                 <input type="range" ng-model="modifier" value="0" min="0" max="10" step="1" /> + {{modifier}}
-              </span>
+                <button ng-click="roll(20)">Roll</button>
+                </span>
+                <span>
+                <p>Attack</p>
+                <input type="range" ng-model="modifierA" value="0" min="0" max="10" step="1" /> + {{modifierA}}
+                <button ng-click="roll(20, modifierA)">Roll</button>
+                </span>
+                <span>
+                <p>Spell</p>
+                <input type="range" ng-model="modifierS" value="0" min="0" max="10" step="1" /> + {{modifierS}}
+                <button ng-click="roll(20, modifierS)">Roll</button>
+                </span>
+              </div>
 
               <div
                 ng-click="wizardSays()"
@@ -161,6 +175,16 @@
                 id="dump"
                 ng-model="pasteDump"
               ></textarea>
+
+              <pre class="template">
+                <span><b>Dump template</b></span>
+                <span>Name: </span>Monster name 
+                <span>Marker, Do not change: </span> Initiative: roll
+                <span>Ini (* = relative): </span>*1
+                <span>Hit points: </span>HP: 59
+                <span>Armor class: </span> AC: 10
+                <span>Attack mod / spell mod:</span> modA-S: 2/1
+              </pre>
             </form>
           </details>
 
@@ -211,8 +235,10 @@
                 <div class="flex card">
                   <ul>
                     <li
+                    class="iniRow"
                       style="display: flex; align-items: center"
-                      ng-repeat="item in order | orderBy: '-name'"
+                      ng-repeat="item in order "
+                      ng-click="setMods(item)"
                     >
                       <div ng-if="!item.ignore" ng-click="item.ignore = true">
                         <svg
@@ -258,6 +284,7 @@
                         value=""
                         style="width: 3rem"
                       />
+                      <span ng-if="item.ac">&nbsp;&nbsp; AC: {{item.ac}}</span>
                       &nbsp;- {{item.name}}
                       <span ng-if="item.picked">&nbsp; 👈 </span>
                     </li>
