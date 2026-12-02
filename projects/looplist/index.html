@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html ng-app="myApp">
+
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <title></title>
+  <link rel="stylesheet" href="style.css" media="screen" title="no title" charset="utf-8">
+  <!-- <link rel="stylesheet" href="../../carousel.css" media="screen" title="no title" charset="utf-8"> -->
+  <script type="text/javascript" src="../../angularJs.js"></script>
+  <script type="text/javascript" src="../../angular-animate.min.js"></script>
+  <script type="text/javascript" src="../../ngTouch.js"></script>
+  <!-- <script type="text/javascript" src="../../carousel.js"></script> -->
+  <link href="https://fonts.googleapis.com/css2?family=Khula:wght@300&display=swap" rel="stylesheet">
+</head>
+
+<body>
+  <div ng-controller="mainCtrl">
+
+    <div class="frame">
+      <div class="head">
+  <h1 class="glitch">LOOPLIST</h1>
+</div>
+      <ul class="looplist">
+        <li tabindex="0" ng-repeat="item in items"
+          ng-class="{'active': $index === currentIndex, 'selected': item.id === selectedItem, 'disabled': item.disabled}"
+          ng-if="
+          $index === currentIndex || $index === currentIndex - 1 || $index === currentIndex + 1
+          || ($index === 0 && currentIndex === items.length - 1) || ($index === items.length - 1 && currentIndex === 0)
+          ">
+          <h1>
+            {{item.name}}
+            <div ng-if="item.id === selectedItem" class="styles">
+              ⮜
+              <div ng-click="item.styleIndex = 0" style="background: #c9cba3;"
+                ng-class="{'activeStyle': item.styleIndex === 0}"></div>
+              <div ng-click="item.styleIndex = 1" style="background: #ffe1a8;"
+                ng-class="{'activeStyle': item.styleIndex === 1}"></div>
+              <div ng-click="item.styleIndex = 2" style="background: #e26d5c;"
+                ng-class="{'activeStyle': item.styleIndex === 2}"></div>
+              <div ng-click="item.styleIndex = 3" style="background: #723d46;"
+                ng-class="{'activeStyle': item.styleIndex === 3}"></div>
+                ⮞
+            </div>
+          </h1>
+          <h2 ng-class="{ 'item-label': item.id === selectedItem }">SELECTED - PRESS START</h2>
+          <img ng-src="{{item.avatar}}" alt="{{item.name}}">
+        </li>
+      </ul>
+
+      <div class="contronls">
+        <button ng-class="{'glow': prevGlow}" class="control-btn" ng-click="prevItem()"
+          style="transform:rotate(-90deg) rotateX(180deg)">➤</button>
+        <button ng-class="{'glow': selectedItem}" ng-click="selectItem()" class="control-btn">➤</button>
+        <button ng-class="{'glow': nextGlow}" class="control-btn" ng-click="nextItem()"
+          style="transform:rotate(90deg)">➤</button>
+      </div>
+    </div>
+  </div>
+</body>
+<script type="text/javascript" src="app.js"></script>
+
+</html>
