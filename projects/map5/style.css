@@ -14,7 +14,6 @@ body{
   margin: 0;
   background: #f5f5f5;
   font-family: 'VT323', monospace;
-  font-size: calc(16px + (24 - 18)*(100vw - 600px)/(1200 - 600));
   font-size: 16px;
 }
 
@@ -95,36 +94,8 @@ svg, svg path, img{
   0% {
     background: transparent;
   }
-  10% {
-    background: #333;
-  }
-  20% {
-    background: transparent;
-  }
-  30% {
-    background: #333;
-  }
-  40% {
-    background: transparent;
-  }
-  50% {
-    background: #333;
-  }
-  60% {
-    background: transparent;
-  }
-  70% {
-    background: #333;
-  }
-  80% {
-    background: transparent;
-  }
-  90% {
-    background: #333;
-  }
-  100% {
-    background: #333;
-  }
+  10%, 30%, 50%, 70%, 90%, 100% { background: #333; }
+  20%, 40%, 60%, 80% { background: transparent; }
 }
 
 .nav{
@@ -193,12 +164,12 @@ svg, svg path, img{
   top: 0;
   right: 0;
   bottom: 0;
-  background: green;
+  background: url('img/grass.png') center center no-repeat;
   z-index: 10;
   filter: drop-shadow(0px -10px 0px rgba(0, 0, 0, 0.3));
 }
 .hole{
-  background: url('img/hole.png') center center no-repeat!important;
+  background: url('img/hole.png') center center no-repeat;
   background-size: contain;
 }
 .pillar::before{
@@ -214,7 +185,7 @@ svg, svg path, img{
   filter: drop-shadow(0px -10px 0px rgba(0, 0, 0, 0.3));
 }
 .door{
-  background: url('img/door.png') center center no-repeat!important;
+  background: url('img/door.png') center center no-repeat;
   background-size: contain;
 }
 .enemy1::before{
@@ -230,7 +201,7 @@ svg, svg path, img{
   filter: drop-shadow(0px -10px 0px rgba(0, 0, 0, 0.3));
 }
 .enemy2{
-  background: purple!important;
+  background: purple;
 }
 
 /*overlay*/
@@ -250,73 +221,47 @@ svg, svg path, img{
 }
 
 /*player*/
-.n::before{
-  background: url('../map3/img/up.png') center center no-repeat;
+.n::before,
+.s::before,
+.w::before,
+.e::before{
+  background-position: center;
+  background-repeat: no-repeat;
   background-size: contain;
-  animation-name: n-step;
-  animation-duration: 0.3s;
-  animation-fill-mode: forwards;
+  animation: player-step 0.3s forwards;
 }
-@keyframes n-step {
-  0% {
-    transform: translateY(32px);
-  }
-  50%{
-    background: url('../map3/img/upStep.png') center center no-repeat;
-    background-size: contain;
-  }
-  100% {transform: translateY(0px);}
+
+.n::before{
+  --step-x: 0;
+  --step-y: 32px;
+  background-image: url('../map3/img/up.png');
+  --step-image: url('../map3/img/upStep.png');
 }
 .s::before{
-  background: url('../map3/img/down.png') center center no-repeat;
-  background-size: contain;
-  animation-name: s-step;
-  animation-duration: 0.3s;
-  animation-fill-mode: forwards;
-}
-@keyframes s-step {
-  0% {
-    transform: translateY(-32px);
-  }
-  50%{
-    background: url('../map3/img/downStep.png') center center no-repeat;
-    background-size: contain;
-  }
-  100% {transform: translateY(0px);}
+  --step-x: 0;
+  --step-y: -32px;
+  background-image: url('../map3/img/down.png');
+  --step-image: url('../map3/img/downStep.png');
 }
 .w::before{
-  background: url('../map3/img/left.png') center center no-repeat;
-  background-size: contain;
-  animation-name: w-step;
-  animation-duration: 0.3s;
-  animation-fill-mode: forwards;
-}
-@keyframes w-step {
-  0% {
-    transform: translateX(32px);
-  }
-  50%{
-    background: url('../map3/img/leftStep.png') center center no-repeat;
-    background-size: contain;
-  }
-  100% {transform: translateX(0px);}
+  --step-x: 32px;
+  --step-y: 0;
+  background-image: url('../map3/img/left.png');
+  --step-image: url('../map3/img/leftStep.png');
 }
 .e::before{
-  background: url('../map3/img/right.png') center center no-repeat;
-  background-size: contain;
-  animation-name: e-step;
-  animation-duration: 0.3s;
-  animation-fill-mode: forwards;
+  --step-x: -32px;
+  --step-y: 0;
+  background-image: url('../map3/img/right.png');
+  --step-image: url('../map3/img/rightStep.png');
 }
-@keyframes e-step {
-  0% {
-    transform: translateX(-32px);
+
+@keyframes player-step{
+  0% { transform: translate(var(--step-x), var(--step-y)); }
+  50% {
+    background-image: var(--step-image);
   }
-  50%{
-    background: url('../map3/img/rightStep.png') center center no-repeat;
-    background-size: contain;
-  }
-  100% {transform: translateX(0px);}
+  100% { transform: translate(0, 0); }
 }
 
 .n.death::before{
@@ -428,106 +373,60 @@ svg, svg path, img{
   height: auto;
 }
 
-  .pCharge{
-    animation-name: a2b;
-    animation-delay: 0.5;
-    animation-duration: 1s;
-    animation-fill-mode: forwards;
+.pCharge{
+  animation: a2b 1s 0.5s forwards;
+}
+@keyframes a2b {
+  0% {
+    transform: translateX(0);
   }
-  @keyframes a2b {
-    0% {
-      transform: translateX(0px);
-    }
-    25% {
-      transform: translateX(-10px);
-    }
-    30%{
-      transform: translateX(-25px);
-    }
-    45%{
-      transform: translateX(40px);
-    }
-    100% {
-      transform: translate(0);
-    }
+  25% {
+    transform: translateX(-10px);
   }
+  30%{
+    transform: translateX(-25px);
+  }
+  45%{
+    transform: translateX(40px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
 
-  .eCharge{
-    animation-name: b2a;
-    animation-delay: 0.5;
-    animation-duration: 1s;
-    animation-fill-mode: forwards;
+.eCharge{
+  animation: b2a 1s 0.5s forwards;
+}
+@keyframes b2a {
+  0% {
+    transform: translateX(0);
   }
-  @keyframes b2a {
-    0% {
-      transform: translateX(0px);
-    }
-    25% {
-      transform: translateX(10px);
-    }
-    30%{
-      transform: translateX(25px);
-    }
-    45%{
-      transform: translateX(-40px);
-    }
-    100% {
-      transform: translate(0);
-    }
+  25% {
+    transform: translateX(10px);
   }
+  30%{
+    transform: translateX(25px);
+  }
+  45%{
+    transform: translateX(-40px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
 
-  progress{
-    outline: 1px solid red;
+progress{
+  outline: 1px solid red;
+}
+
+.dmg{
+  animation: ddmm 0.8s 0.6s;
+}
+@keyframes ddmm {
+  0%, 20%, 40%, 60%, 80% {
+    opacity: 0;
   }
-  .dmg{
-    animation-delay: 0.6s;
-    animation-name: ddmm!important;
-    animation-duration: 0.8s;
-    /* animation-delay: 1.5s; */
+  10%, 30%, 50%, 70%, 90%, 100% {
+    opacity: 1;
   }
-  @keyframes ddmm {
-    0% {
-      transform: translateX(0);
-      opacity: 0;
-    }
-    10% {
-      transform: translateX(0);
-      opacity: 1;
-    }
-    20% {
-      transform: translateX(0);
-      opacity: 0;
-    }
-    30% {
-      transform: translateX(0);
-      opacity: 1;
-    }
-    40% {
-      transform: translateX(0);
-      opacity: 0;
-    }
-    50% {
-      transform: translateX(0);
-      opacity: 1;
-    }
-    60% {
-      transform: translateX(0);
-      opacity: 0;
-    }
-    70% {
-      transform: translateX(0);
-      opacity: 1;
-    }
-    80% {
-      transform: translateX(0);
-      opacity: 0;
-    }
-    90% {
-      transform: translateX(0);
-      opacity: 1;
-    }
-    100% {
-      transform: translateX(0);
-      opacity: 1;
-    }
-  }
+}

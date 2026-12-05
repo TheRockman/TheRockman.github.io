@@ -1,16 +1,19 @@
-var app = angular.module("myApp", ['ngTouch', 'angular-carousel']); app.controller("mainCtrl", function($scope, $window, $timeout) {
+var app = angular.module("myApp", ['ngTouch', 'angular-carousel']);
+
+app.controller("mainCtrl", function($scope, $window, $timeout) {
+  var MAP_WIDTH = 9;
 
   $scope.enterFrom = 's';
   $scope.facing = 'n';
   $scope.death = false;
   $scope.originalPlayer = {tile: 'player', solid: false};
-  $scope.pretpareToBattle = false;
-  $scope.persist;
-  $scope.saveState;
+  $scope.prepareToBattle = false;
+  $scope.persist = '';
+  $scope.saveState = null;
 
   $scope.showMSG = false;
   $scope.msgIndex = 0;
-  $scope.msgChunks;
+  $scope.msgChunks = [];
   $scope.msg = '';
 
   $scope.rooms = [
@@ -96,243 +99,243 @@ var app = angular.module("myApp", ['ngTouch', 'angular-carousel']); app.controll
     }
   ];
 
-  //Enemy
-  $scope.AI = function(dir){
-    var timing = 700;
-    $timeout( function(){
-      for (i = 0; i < $scope.currentRoom.map.length; i++) {
-        if($scope.currentRoom.map[i].tile === 'enemy1'){
-          if(dir === 'e'){
-            if($scope.currentRoom.map[i+1].solid){
-              $scope.currentRoom.map[i] = {tile: '', solid: false};
-              $scope.currentRoom.map[i-1] = {tile: 'enemy1', solid: false}
-              $scope.AI('w');
-              return;
-            } else{
-              $scope.currentRoom.map[i] = {tile: '', solid: false};
-              $scope.currentRoom.map[i+1] = {tile: 'enemy1', solid: false}
-              $scope.AI('e');
-              return;
-            }
-          }
-          else if(dir === 'w'){
-            if($scope.currentRoom.map[i-1].solid){
-              $scope.currentRoom.map[i] = {tile: '', solid: false};
-              $scope.currentRoom.map[i+1] = {tile: 'enemy1', solid: false}
-              $scope.AI('e');
-              return;
-            } else{
-              $scope.currentRoom.map[i] = {tile: '', solid: false};
-              $scope.currentRoom.map[i-1] = {tile: 'enemy1', solid: false}
-              $scope.AI('w');
-              return;
-            }
-          }
-        }
-      }
-    }, timing);
-  }
+  var aiPromise = null;
 
-  $scope.save = function(){
-    $scope.saveState = angular.copy($scope.currentRoom);
-  }
-  $scope.load = function(){
-    $scope.death = false;
-    $scope.showMSG = false;
-    $scope.currentRoom = angular.copy($scope.saveState);
-  }
-
-  $scope.battleTrigger= function(){
-    console.log('here we go...');
-    $scope.pretpareToBattle = true;
-    $timeout( function(){
-      localStorage.setItem('saveState', JSON.stringify($scope.currentRoom) );
-      document.location.replace('battle.html');
-    }, 1000 );
-  }
-
-  $scope.init = function(){
-    var prevState = localStorage.getItem('saveState');
-    if(!prevState){
-      $scope.currentRoom = angular.copy($scope.rooms[0]);
-      // $scope.AI('e');
-      $scope.currentRoom.map[42] = $scope.originalPlayer;
-      $scope.save();
-    } else {
-      //from battle
-      $scope.death = false;
-      $scope.showMSG = false;
-      $scope.currentRoom = JSON.parse(prevState);
+  function findTile(tileName) {
+    if (!$scope.currentRoom) {
+      return -1;
     }
+    return $scope.currentRoom.map.findIndex(function(tile) {
+      return tile.tile === tileName;
+    });
   }
-  $scope.init();
 
-
-  $scope.roomChange = function(exit){
-    for (i = 0; i < $scope.rooms.length; i++) {
-
-      if($scope.rooms[i].name === exit.target){
-        $scope.currentRoom = angular.copy($scope.rooms[i]);
-        $scope.AI();
-
-        for (j = 0; j < $scope.currentRoom.map.length; j++) {
-          if($scope.currentRoom.map[j].door === exit.from){
-            $scope.currentRoom.map[j] = $scope.originalPlayer;
-          }
-        }
-
+  function getOriginalRoom() {
+    for (var i = 0; i < $scope.rooms.length; i++) {
+      if ($scope.rooms[i].name === $scope.currentRoom.name) {
+        return $scope.rooms[i];
       }
+    }
+    return null;
+  }
+
+  function stopAI() {
+    if (aiPromise) {
+      $timeout.cancel(aiPromise);
+      aiPromise = null;
     }
   }
 
-  $scope.cleanupDupePlayers = function(){
-    var index;
-    for (i = 0; i < $scope.currentRoom.map.length; i++) {
-      if($scope.currentRoom.map[i].tile === 'player'){
-        index = i;
-        $scope.currentRoom.map[i] = {tile: '', solid: false};
+  $scope.AI = function(dir) {
+    dir = dir === 'w' ? 'w' : 'e';
+    stopAI();
+    aiPromise = $timeout(function moveEnemy() {
+      var enemyIndex = findTile('enemy1');
+      if (enemyIndex === -1) {
+        aiPromise = null;
+        return;
       }
-    }
-    console.log(index);
-    $scope.currentRoom.map[index] = $scope.originalPlayer;
+
+      var step = dir === 'e' ? 1 : -1;
+      var nextIndex = enemyIndex + step;
+      var nextTile = $scope.currentRoom.map[nextIndex];
+      if (!nextTile || nextTile.solid || nextTile.tile === 'player') {
+        dir = dir === 'e' ? 'w' : 'e';
+        nextIndex = enemyIndex + (dir === 'e' ? 1 : -1);
+        nextTile = $scope.currentRoom.map[nextIndex];
+      }
+
+      if (nextTile && !nextTile.solid && nextTile.tile !== 'player') {
+        $scope.currentRoom.map[enemyIndex] = {tile: '', solid: false};
+        $scope.currentRoom.map[nextIndex] = {tile: 'enemy1', solid: false};
+      }
+
+      aiPromise = $timeout(moveEnemy, 700);
+    }, 700);
   };
 
-  window.addEventListener('keyup', function(e){
-      var playerTile = {
-        index: 0,
-        tile: ''
-      };
-      var originalRoom = '';
-      var nrOfPlayerSprites = 0;
+  $scope.save = function() {
+    $scope.saveState = angular.copy($scope.currentRoom);
+  };
 
-      for (i = 0; i < $scope.currentRoom.map.length; i++) {
-        if($scope.currentRoom.map[i].tile === 'player'){
-          playerTile.tile = $scope.currentRoom.map[i].tile;
-          playerTile.index = i;
-          nrOfPlayerSprites++;
-        }
+  $scope.load = function() {
+    if (!$scope.saveState) {
+      return;
+    }
+    $scope.death = false;
+    $scope.showMSG = false;
+    $scope.msgIndex = 0;
+    $scope.msg = '';
+    $scope.currentRoom = angular.copy($scope.saveState);
+  };
+
+  $scope.battleTrigger = function() {
+    $scope.prepareToBattle = true;
+    $timeout(function() {
+      $window.localStorage.setItem('saveState', JSON.stringify($scope.currentRoom));
+      $window.document.location.replace('battle.html');
+    }, 1000);
+  };
+
+  $scope.init = function() {
+    var prevState = $window.localStorage.getItem('saveState');
+    if (!prevState) {
+      $scope.currentRoom = angular.copy($scope.rooms[0]);
+      $scope.currentRoom.map[42] = angular.copy($scope.originalPlayer);
+      $scope.save();
+    } else {
+      try {
+        $scope.currentRoom = JSON.parse(prevState);
+      } catch (error) {
+        $window.localStorage.removeItem('saveState');
+        $scope.currentRoom = angular.copy($scope.rooms[0]);
+        $scope.currentRoom.map[42] = angular.copy($scope.originalPlayer);
+        $scope.save();
       }
+      $scope.saveState = angular.copy($scope.currentRoom);
+      $scope.death = false;
+      $scope.showMSG = false;
+    }
+  };
+  $scope.init();
 
-      for (j = 0; j < $scope.rooms.length; j++) {
-        if($scope.rooms[j].name === $scope.currentRoom.name){
-          originalRoom = $scope.rooms[j];
-        }
+  $scope.roomChange = function(exit) {
+    stopAI();
+    var targetRoom = $scope.rooms.find(function(room) {
+      return room.name === exit.target;
+    });
+    if (!targetRoom) {
+      return;
+    }
+
+    $scope.currentRoom = angular.copy(targetRoom);
+    for (var i = 0; i < $scope.currentRoom.map.length; i++) {
+      if ($scope.currentRoom.map[i].door === exit.from) {
+        $scope.currentRoom.map[i] = angular.copy($scope.originalPlayer);
+        break;
       }
+    }
+  };
 
-      var timing = 0;
-        if (e.key === "ArrowRight") {
-          $scope.cleanupDupePlayers();
-          if($scope.showMSG || $scope.death){return;}
-          $timeout( function(){
-            $scope.facing = 'e';
-            if($scope.currentRoom.map[playerTile.index+1].door && $scope.currentRoom.eastExit){
-              $scope.roomChange($scope.currentRoom.eastExit);
-            }
-            else if(!$scope.currentRoom.map[playerTile.index+1].solid){
-              $scope.currentRoom.map[playerTile.index] = originalRoom.map[playerTile.index];
-              $scope.persist = originalRoom.map[playerTile.index+1].persist;
-              $scope.currentRoom.map[playerTile.index+1] = $scope.originalPlayer;
-            }
-            if(originalRoom.map[playerTile.index+1].tile === 'hole'){
-              $scope.death = true;
-            }
-          }, timing );
+  $scope.cleanupDupePlayers = function() {
+    var playerIndex = -1;
+    for (var i = 0; i < $scope.currentRoom.map.length; i++) {
+      if ($scope.currentRoom.map[i].tile === 'player') {
+        if (playerIndex !== -1) {
+          $scope.currentRoom.map[playerIndex] = {tile: '', solid: false};
         }
-        if (e.key === "ArrowLeft") {
-          if($scope.showMSG || $scope.death){return;}
-          $scope.cleanupDupePlayers();
-          $timeout( function(){
-            $scope.facing = 'w';
-            if($scope.currentRoom.map[playerTile.index-1].door && $scope.currentRoom.westExit){
-              $scope.roomChange($scope.currentRoom.westExit);
-            }
-            else if(!$scope.currentRoom.map[playerTile.index-1].solid){
-              $scope.currentRoom.map[playerTile.index] = originalRoom.map[playerTile.index];
-              $scope.persist = originalRoom.map[playerTile.index-1].persist;
-              $scope.currentRoom.map[playerTile.index-1] = $scope.originalPlayer;
-            }
-            if(originalRoom.map[playerTile.index-1].tile === 'hole'){
-              $scope.death = true;
-            }
-          }, timing );
-        }
-        if (e.key === "ArrowUp") {
-          if($scope.showMSG || $scope.death){return;}
-          $scope.cleanupDupePlayers();
-          $timeout( function(){
-            $scope.facing = 'n';
-            if($scope.currentRoom.map[playerTile.index-9].door && $scope.currentRoom.northExit){
-              $scope.roomChange($scope.currentRoom.northExit);
-            }
-            else if(!$scope.currentRoom.map[playerTile.index-9].solid){
-              $scope.currentRoom.map[playerTile.index] = originalRoom.map[playerTile.index];
-              $scope.persist = originalRoom.map[playerTile.index-9].persist;
-              $scope.currentRoom.map[playerTile.index-9] = $scope.originalPlayer;
-            }
-            if(originalRoom.map[playerTile.index-9].tile === 'hole'){
-              $scope.death = true;
-            }
-          }, timing );
-        }
-        if (e.key === "ArrowDown") {
-          if($scope.showMSG || $scope.death){return;}
-          $scope.cleanupDupePlayers();
-          $timeout( function(){
-            $scope.facing = 's';
-            if($scope.currentRoom.map[playerTile.index+9].door && $scope.currentRoom.southExit){
-              $scope.roomChange($scope.currentRoom.southExit);
-            }
-            else if(!$scope.currentRoom.map[playerTile.index+9].solid){
-              $scope.currentRoom.map[playerTile.index] = originalRoom.map[playerTile.index];
-              $scope.persist = originalRoom.map[playerTile.index+9].persist;
-              $scope.currentRoom.map[playerTile.index+9] = $scope.originalPlayer;
-            }
-            if(originalRoom.map[playerTile.index+9].tile === 'hole'){
-              $scope.death = true;
-            }
-          }, timing );
-        }
-
-        if (e.key === '0') {
-          $scope.battleTrigger();
-          $scope.$digest();
-        }
-
-        if (e.key === "Enter") {
-          var mod = 0;
-          switch ($scope.facing) {
-            case 'n':
-            mod = playerTile.index-9;
-            break;
-          case 'e':
-            mod = playerTile.index+1;
-            break;
-          case 's':
-            mod = playerTile.index+9;
-            break;
-          case 'w':
-            mod = playerTile.index-1;
-            break;
-          default:
-          console.log('Sorry');
-        }
-
-        if($scope.currentRoom.map[mod].msg){
-          $scope.msgChunks = $scope.currentRoom.map[mod].msg.split("*");
-          $scope.msg = $scope.msgChunks[$scope.msgIndex];
-          $scope.msgIndex++;
-          console.log($scope.msg, $scope.msgIndex);
-          $scope.showMSG = true;
-        }
-        if ( $scope.currentRoom.map[mod].msg && $scope.msgIndex === $scope.msgChunks.length+1){
-          $scope.showMSG = false;
-          $scope.msg = '';
-          $scope.msgChunks = [];
-          $scope.msgIndex = 0;
-        }
-        $scope.$digest();
+        playerIndex = i;
       }
+    }
+  };
+
+  function getOffset(facing) {
+    return {
+      n: -MAP_WIDTH,
+      e: 1,
+      s: MAP_WIDTH,
+      w: -1
+    }[facing];
+  }
+
+  function isWithinRow(playerIndex, targetIndex, facing) {
+    if (facing === 'e' || facing === 'w') {
+      return Math.floor(playerIndex / MAP_WIDTH) === Math.floor(targetIndex / MAP_WIDTH);
+    }
+    return targetIndex >= 0 && targetIndex < $scope.currentRoom.map.length;
+  }
+
+  function movePlayer(facing) {
+    if ($scope.showMSG || $scope.death) {
+      return;
+    }
+
+    $scope.cleanupDupePlayers();
+    var playerIndex = findTile('player');
+    if (playerIndex === -1) {
+      return;
+    }
+
+    $scope.facing = facing;
+    var targetIndex = playerIndex + getOffset(facing);
+    if (!isWithinRow(playerIndex, targetIndex, facing)) {
+      return;
+    }
+
+    var targetTile = $scope.currentRoom.map[targetIndex];
+    if (!targetTile) {
+      return;
+    }
+
+    var exitName = {n: 'northExit', e: 'eastExit', s: 'southExit', w: 'westExit'}[facing];
+    if (targetTile.door && $scope.currentRoom[exitName]) {
+      $scope.roomChange($scope.currentRoom[exitName]);
+      return;
+    }
+
+    if (!targetTile.solid) {
+      var originalRoom = getOriginalRoom();
+      $scope.currentRoom.map[playerIndex] = originalRoom ? angular.copy(originalRoom.map[playerIndex]) : {tile: '', solid: false};
+      $scope.persist = originalRoom && originalRoom.map[targetIndex].persist ? originalRoom.map[targetIndex].persist : '';
+      $scope.currentRoom.map[targetIndex] = angular.copy($scope.originalPlayer);
+      $scope.death = !!(originalRoom && originalRoom.map[targetIndex].tile === 'hole');
+    }
+  }
+
+  function interact() {
+    var playerIndex = findTile('player');
+    if (playerIndex === -1) {
+      return;
+    }
+    var targetIndex = playerIndex + getOffset($scope.facing);
+    var targetTile = $scope.currentRoom.map[targetIndex];
+    if (!targetTile) {
+      return;
+    }
+
+    if ($scope.showMSG) {
+      if ($scope.msgIndex < $scope.msgChunks.length) {
+        $scope.msg = $scope.msgChunks[$scope.msgIndex];
+        $scope.msgIndex++;
+      } else {
+        $scope.showMSG = false;
+        $scope.msg = '';
+        $scope.msgChunks = [];
+        $scope.msgIndex = 0;
+      }
+      return;
+    }
+
+    if (targetTile.msg) {
+      $scope.msgChunks = targetTile.msg.split('*');
+      $scope.msg = $scope.msgChunks[0];
+      $scope.msgIndex = 1;
+      $scope.showMSG = true;
+    }
+  }
+
+  function handleKeyUp(event) {
+    var movementKeys = {
+      ArrowRight: 'e',
+      ArrowLeft: 'w',
+      ArrowUp: 'n',
+      ArrowDown: 's'
+    };
+
+    if (movementKeys[event.key]) {
+      movePlayer(movementKeys[event.key]);
+    } else if (event.key === 'Enter') {
+      interact();
+    } else if (event.key === '0') {
+      $scope.battleTrigger();
+    }
+
+    $scope.$evalAsync();
+  }
+
+  angular.element($window).on('keyup', handleKeyUp);
+  $scope.$on('$destroy', function() {
+    angular.element($window).off('keyup', handleKeyUp);
+    stopAI();
   });
-
-
 });
